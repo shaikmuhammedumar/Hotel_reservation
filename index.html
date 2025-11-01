@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grand Royal Hotel | Reservation System</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    body { font-family: 'Poppins', sans-serif; background-color: #f9fafb; }
+    .hero { background: url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c') center/cover no-repeat; height: 60vh; }
+    .overlay { background: rgba(0,0,0,0.5); height: 100%; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); justify-content: center; align-items: center; }
+    .modal-content { background: white; padding: 30px; border-radius: 12px; max-width: 500px; width: 100%; }
+  </style>
+</head>
+<body class="text-gray-800">
+
+  <!-- HERO SECTION -->
+  <section class="hero flex items-center justify-center text-center text-white">
+    <div class="overlay flex flex-col items-center justify-center w-full h-full">
+      <h1 class="text-5xl font-bold">Welcome to Grand Royal Hotel</h1>
+      <p class="mt-4 text-lg">Experience luxury & comfort like never before.</p>
+      <a href="#booking" class="mt-6 px-6 py-3 bg-yellow-500 rounded-lg font-semibold hover:bg-yellow-400">Book Now</a>
+    </div>
+  </section>
+
+  <!-- ROOMS SECTION -->
+  <section id="rooms" class="p-10">
+    <h2 class="text-3xl font-bold text-center mb-8">Available Rooms</h2>
+    <div class="flex justify-center mb-6">
+      <select id="roomFilter" class="border px-4 py-2 rounded">
+        <option value="all">All Rooms</option>
+        <option value="deluxe">Deluxe</option>
+        <option value="suite">Suite</option>
+        <option value="standard">Standard</option>
+      </select>
+    </div>
+    <div id="roomList" class="grid md:grid-cols-3 gap-8">
+      <!-- Rooms dynamically rendered -->
+    </div>
+  </section>
+
+  <!-- BOOKING FORM -->
+  <section id="booking" class="bg-gray-100 p-10">
+    <h2 class="text-3xl font-bold text-center mb-8">Make a Reservation</h2>
+    <form id="reservationForm" class="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-md">
+      <div class="grid md:grid-cols-2 gap-6">
+        <div>
+          <label class="block font-semibold mb-2">Full Name</label>
+          <input type="text" id="name" class="w-full border px-3 py-2 rounded" required>
+        </div>
+        <div>
+          <label class="block font-semibold mb-2">Email</label>
+          <input type="email" id="email" class="w-full border px-3 py-2 rounded" required>
+        </div>
+        <div>
+          <label class="block font-semibold mb-2">Check-In</label>
+          <input type="date" id="checkin" class="w-full border px-3 py-2 rounded" required>
+        </div>
+        <div>
+          <label class="block font-semibold mb-2">Check-Out</label>
+          <input type="date" id="checkout" class="w-full border px-3 py-2 rounded" required>
+        </div>
+        <div>
+          <label class="block font-semibold mb-2">Guests</label>
+          <input type="number" id="guests" min="1" class="w-full border px-3 py-2 rounded" required>
+        </div>
+        <div>
+          <label class="block font-semibold mb-2">Room Type</label>
+          <select id="roomType" class="w-full border px-3 py-2 rounded" required>
+            <option value="standard">Standard - ₹3000/night</option>
+            <option value="deluxe">Deluxe - ₹5000/night</option>
+            <option value="suite">Suite - ₹8000/night</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-between items-center">
+        <p id="price" class="font-semibold text-lg">Total Price: ₹0</p>
+        <button type="submit" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-500 font-semibold">Confirm Booking</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- CONTACT SECTION -->
+  <section id="contact" class="p-10 text-center">
+    <h2 class="text-3xl font-bold mb-4">Contact Us</h2>
+    <p>📍 Grand Royal Hotel, MG Road, Bengaluru</p>
+    <p>📞 +91 98765 43210 | ✉️ info@grandroyal.com</p>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-gray-800 text-white text-center py-4">
+    <p>© 2025 Grand Royal Hotel. All Rights Reserved.</p>
+  </footer>
+
+  <!-- MODAL -->
+  <div id="summaryModal" class="modal">
+    <div class="modal-content">
+      <h2 class="text-2xl font-bold mb-4">Booking Summary</h2>
+      <div id="summaryDetails" class="mb-4"></div>
+      <button id="closeModal" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-500">Close</button>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <script>
+    // ROOM DATA
+    const rooms = [
+      { id: 1, type: 'standard', name: 'Standard Room', price: 3000, img: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c' },
+      { id: 2, type: 'deluxe', name: 'Deluxe Room', price: 5000, img: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2' },
+      { id: 3, type: 'suite', name: 'Suite Room', price: 8000, img: 'https://images.unsplash.com/photo-1600585153934-3d4a98e0b2a5' },
+      { id: 4, type: 'suite', name: 'Royal Suite', price: 9000, img: 'https://images.unsplash.com/photo-1554995207-c18c203602cb' },
+      { id: 5, type: 'deluxe', name: 'Deluxe Ocean View', price: 5500, img: 'https://images.unsplash.com/photo-1501117716987-c8e1ecb210fa' },
+      { id: 6, type: 'standard', name: 'Budget Room', price: 2800, img: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb' }
+    ];
+
+    const roomList = document.getElementById('roomList');
+    const roomFilter = document.getElementById('roomFilter');
+    const reservationForm = document.getElementById('reservationForm');
+    const priceDisplay = document.getElementById('price');
+    const modal = document.getElementById('summaryModal');
+    const closeModal = document.getElementById('closeModal');
+    const summaryDetails = document.getElementById('summaryDetails');
+    const roomType = document.getElementById('roomType');
+
+    // RENDER ROOMS
+    function renderRooms(filter) {
+      roomList.innerHTML = '';
+      rooms.filter(r => filter === 'all' || r.type === filter)
+           .forEach(r => {
+             const card = document.createElement('div');
+             card.className = 'bg-white rounded-lg shadow-md overflow-hidden';
+             card.innerHTML = `
+               <img src="${r.img}" class="w-full h-48 object-cover">
+               <div class="p-4">
+                 <h3 class="text-xl font-bold">${r.name}</h3>
+                 <p class="text-gray-600">${r.type.toUpperCase()} - ₹${r.price}/night</p>
+                 <button class="mt-3 bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-400" onclick="selectRoom('${r.type}')">Select</button>
+               </div>
+             `;
+             roomList.appendChild(card);
+           });
+    }
+
+    function selectRoom(type) {
+      roomType.value = type;
+      roomType.dispatchEvent(new Event('change'));
+      document.getElementById('booking').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    roomFilter.addEventListener('change', e => renderRooms(e.target.value));
+    renderRooms('all');
+
+    // PRICE CALCULATION
+    roomType.addEventListener('change', calculatePrice);
+    document.getElementById('checkin').addEventListener('change', calculatePrice);
+    document.getElementById('checkout').addEventListener('change', calculatePrice);
+
+    function calculatePrice() {
+      const checkin = new Date(document.getElementById('checkin').value);
+      const checkout = new Date(document.getElementById('checkout').value);
+      const days = (checkout - checkin) / (1000 * 60 * 60 * 24);
+      const rate = roomType.value === 'standard' ? 3000 :
+                   roomType.value === 'deluxe' ? 5000 : 8000;
+      const total = days > 0 ? rate * days : 0;
+      priceDisplay.textContent = `Total Price: ₹${total}`;
+      return total;
+    }
+
+    // FORM SUBMIT
+    reservationForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const total = calculatePrice();
+      const data = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        checkin: document.getElementById('checkin').value,
+        checkout: document.getElementById('checkout').value,
+        guests: document.getElementById('guests').value,
+        roomType: roomType.value,
+        total
+      };
+      summaryDetails.innerHTML = `
+        <p><b>Name:</b> ${data.name}</p>
+        <p><b>Email:</b> ${data.email}</p>
+        <p><b>Room Type:</b> ${data.roomType}</p>
+        <p><b>Guests:</b> ${data.guests}</p>
+        <p><b>Check-In:</b> ${data.checkin}</p>
+        <p><b>Check-Out:</b> ${data.checkout}</p>
+        <p><b>Total Price:</b> ₹${data.total}</p>
+      `;
+      modal.style.display = 'flex';
+    });
+
+    closeModal.addEventListener('click', () => modal.style.display = 'none');
+  </script>
+</body>
+</html>
